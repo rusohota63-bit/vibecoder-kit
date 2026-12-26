@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐕 Генератор мемов с собаками</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Press+Start+2P&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #ff6b35;
+            --primary-dark: #e55a2b;
+            --secondary: #ffd700;
+            --accent: #00d4ff;
+            --bg-dark: #1a1a2e;
+            --bg-darker: #16162a;
+            --bg-card: #222244;
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8d0;
+            --border: #3a3a5c;
+            --success: #00ff88;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(255,107,53,0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0,212,255,0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 25px 20px;
+            margin-bottom: 20px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 8px;
+        }
+        .logo-emoji {
+            font-size: 2.5rem;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .logo h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+        }
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: 'controls preview';
+            gap: 25px;
+            align-items: start;
+        }
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas: 'preview' 'controls';
+            }
+        }
+        .controls-panel {
+            grid-area: controls;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .control-section {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 18px;
+            border: 1px solid var(--border);
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .image-grid[hidden] { display: none; }
+        .image-option {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            width: 100%;
+            padding: 0;
+            background: var(--bg-darker);
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            aspect-ratio: 1;
+        }
+        .image-option:hover {
+            transform: scale(1.05);
+            border-color: var(--accent);
+        }
+        .image-option.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255,107,53,0.4);
+        }
+        .image-option img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .img-label {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            color: white;
+            padding: 15px 5px 5px;
+            font-size: 0.7rem;
+            text-align: center;
+            font-weight: 600;
+        }
+        .text-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-darker);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .text-input:focus {
+            border-color: var(--accent);
+        }
+        .text-input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+        .quick-templates {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .template-btn {
+            padding: 7px 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .template-btn:hover {
+            background: rgba(255,107,53,0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .style-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .style-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .style-row label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            min-width: 80px;
+        }
+        .style-select {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--bg-darker);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .style-range {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        .style-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .range-value {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+            min-width: 35px;
+        }
+        .color-options {
+            display: flex;
+            gap: 6px;
+        }
+        .color-btn, .stroke-btn {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .color-btn:hover, .stroke-btn:hover {
+            transform: scale(1.2);
+        }
+        .color-btn.active, .stroke-btn.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(0,212,255,0.5);
+        }
+        .download-btn, .random-btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+        .download-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 15px rgba(255,107,53,0.4);
+        }
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(255,107,53,0.6);
+        }
+        .random-btn {
+            background: linear-gradient(135deg, var(--accent), #0099cc);
+            color: white;
+        }
+        .random-btn:hover {
+            transform: translateY(-2px);
+        }
+        .preview-panel {
+            grid-area: preview;
+            position: sticky;
+            top: 20px;
+        }
+        @media (max-width: 900px) {
+            .preview-panel { position: static; }
+        }
+        .meme-preview-container {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+        }
+        #memeCanvas {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            border-radius: 8px;
+        }
+        .preview-info {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .preview-actions { margin-top: 14px; }
+        .preview-actions .download-btn { margin: 8px 0 0; }
+        .joke-packs, .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .joke-packs { margin-bottom: 8px; }
+        .upload-btn { display: block; margin-top: 12px; text-align: center; }
+        .image-sets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .image-sets .pack-btn { flex: 1 1 auto; }
+        .footer a { color: var(--accent); }
+        .pack-btn, .quick-action {
+            min-height: 44px;
+            padding: 8px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: .875rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pack-btn[aria-pressed="true"], .quick-action:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .quick-action { flex: 1 1 auto; }
+        .quick-action:first-child {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--bg-darker);
+        }
+        .download-btn:disabled {
+            opacity: .65;
+            cursor: wait;
+            transform: none;
+        }
+        .style-options summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .style-options[open] summary { margin-bottom: 14px; }
+        button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .logo-emoji { animation: none; }
+        }
+        .footer {
+            text-align: center;
+            padding: 25px;
+            margin-top: 30px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 2px solid var(--success);
+            border-radius: 10px;
+            padding: 12px 22px;
+            color: var(--success);
+            font-weight: 600;
+            z-index: 1000;
+            transition: transform 0.4s ease;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        @media (max-width: 600px) {
+            .header { padding: 10px 0; margin-bottom: 10px; }
+            #memeCanvas { width: min(100%, 42svh); }
+            .logo h1 { font-size: 1.6rem; }
+            .pack-btn { padding-inline: 9px; }
+            .image-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .style-row { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-emoji">🐕</span>
+                <h1>DOGE MEME GENERATOR</h1>
+            </div>
+            <p class="subtitle">Создай свой мем с собакой за 10 секунд!</p>
+        </header>
+
+        <div class="main-content">
+            <div class="preview-panel">
+                <h2 class="section-title"><span>👁️</span> Предпросмотр</h2>
+                <div class="meme-preview-container">
+                    <canvas id="memeCanvas" width="800" height="800" role="img" aria-label="Предпросмотр мема"></canvas>
+                </div>
+                <div class="preview-info">
+                    <span>📐 800×800px</span>
+                    <span>🎨 PNG</span>
+                    <span id="memeName">Хаски</span>
+                </div>
+                <div class="preview-actions">
+                    <div class="joke-packs" role="group" aria-label="Набор шуток">
+                        <button type="button" class="pack-btn" data-pack="holiday" aria-pressed="true">🎄 Новый год</button>
+                        <button type="button" class="pack-btn" data-pack="work" aria-pressed="false">💼 Работа</button>
+                        <button type="button" class="pack-btn" data-pack="dogs" aria-pressed="false">🐾 Собачья жизнь</button>
+                        <button type="button" class="pack-btn" data-pack="reactions" aria-pressed="false">😏 Реакции</button>
+                    </div>
+                    <div class="quick-actions">
+                        <button type="button" class="quick-action" id="nextJokeBtn">✨ Ещё шутка</button>
+                        <button type="button" class="quick-action" id="nextDogBtn">🐕 Сменить собаку</button>
+                    </div>
+                    <button type="button" class="download-btn" id="downloadBtn" disabled>⬇️ Скачать мем</button>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-section">
+                    <h2 class="section-title"><span>🖼️</span> Выбери собаку</h2>
+                    <div class="image-grid" id="imageGrid" data-image-grid="original">
+                        <button type="button" class="image-option" data-name="Корги" aria-pressed="false">
+                            <img alt="Корги">
+                            <span class="img-label">Корги</span>
+                        </button>
+                        <button type="button" class="image-option selected" data-name="Хаски" aria-pressed="true">
+                            <img alt="Хаски">
+                            <span class="img-label">Хаски</span>
+                        </button>
+                        <button type="button" class="image-option" data-name="Шиба" aria-pressed="false">
+                            <img alt="Шиба">
+                            <span class="img-label">Шиба</span>
+                        </button>
+                        <button type="button" class="image-option" data-name="Бульдог" aria-pressed="false">
+                            <img alt="Бульдог">
+                            <span class="img-label">Бульдог</span>
+                        </button>
+                        <button type="button" class="image-option" data-name="Ретривер" aria-pressed="false">
+                            <img alt="Ретривер">
+                            <span class="img-label">Ретривер</span>
+                        </button>
+                        <button type="button" class="image-option" data-name="Мопс" aria-pressed="false">
+                            <img alt="Мопс">
+                            <span class="img-label">Мопс</span>
+                        </button>
+                    </div>
+                    <label class="quick-action upload-btn" for="uploadInput">📁 Своя картинка</label>
+                    <input type="file" id="uploadInput" accept="image/*" hidden>
+                </div>
+
+                <div class="control-section">
+                    <h2 class="section-title"><label for="topText">⬆️ Текст сверху</label></h2>
+                    <input type="text" id="topText" class="text-input" placeholder="КОГДА ХОЗЯИН УШЁЛ..." maxlength="60">
+                    <div class="quick-templates">
+                        <button class="template-btn" data-top="КОГДА ХОЗЯИН УШЁЛ..." data-bottom="А ЧЕРЕЗ 5 СЕКУНД ВЕРНУЛСЯ">🚪 Ушёл-вернулся</button>
+                        <button class="template-btn" data-top="Я: СИДИМ НА ДИЕТЕ" data-bottom="МОЙ ЖИВОТ В 3 ЧАСА НОЧИ">🍕 Диета</button>
+                        <button class="template-btn" data-top="ПОНЕДЕЛЬНИК УТРОМ" data-bottom="Я НЕ ГОТОВ К ЭТОМУ">😴 Понедельник</button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h2 class="section-title"><label for="bottomText">⬇️ Текст снизу</label></h2>
+                    <input type="text" id="bottomText" class="text-input" placeholder="А ЧЕРЕЗ 5 СЕКУНД ВЕРНУЛСЯ" maxlength="60">
+                    <div class="quick-templates">
+                        <button class="template-btn" data-top="НАЧАЛЬНИК: ЭТО СРОЧНО!" data-bottom="Я: *ИГРАЮ В ТЕЛЕФОН*">💼 Работа</button>
+                        <button class="template-btn" data-top="КОГДА УВИДЕЛ ЦЕНУ" data-bottom="МОЁ ЛИЦО: 💀">💰 Цена</button>
+                        <button class="template-btn" data-top="ВМЕСТО ТОГО ЧТОБЫ СПАТЬ" data-bottom="Я: *СМОТРЮ МЕМЫ В 3 НОЧИ*">🌙 Ночь</button>
+                    </div>
+                </div>
+
+                <details class="control-section style-options">
+                    <summary>🎨 Оформление</summary>
+                    <div class="style-grid">
+                        <div class="style-row">
+                            <label for="fontSelect">Шрифт:</label>
+                            <select id="fontSelect" class="style-select">
+                                <option value="Impact">Impact (классика)</option>
+                                <option value="Bangers">Bangers (комикс)</option>
+                                <option value="Permanent Marker">Marker (рукописный)</option>
+                                <option value="Press Start 2P">Pixel (пиксель)</option>
+                                <option value="Comic Neue">Comic (мультяшный)</option>
+                            </select>
+                        </div>
+                        <div class="style-row">
+                            <label for="fontSize">Размер:</label>
+                            <input type="range" id="fontSize" min="24" max="72" value="42" class="style-range">
+                            <span id="fontSizeValue" class="range-value">42px</span>
+                        </div>
+                        <div class="style-row">
+                            <label>Цвет:</label>
+                            <div class="color-options">
+                                <button class="color-btn active" data-color="#FFFFFF" style="background:#FFF" title="Белый"></button>
+                                <button class="color-btn" data-color="#FFFF00" style="background:#FF0" title="Жёлтый"></button>
+                                <button class="color-btn" data-color="#FF0000" style="background:#F00" title="Красный"></button>
+                                <button class="color-btn" data-color="#00FF00" style="background:#0F0" title="Зелёный"></button>
+                                <button class="color-btn" data-color="#00BFFF" style="background:#00BFFF" title="Голубой"></button>
+                                <button class="color-btn" data-color="#FF69B4" style="background:#FF69B4" title="Розовый"></button>
+                            </div>
+                        </div>
+                        <div class="style-row">
+                            <label>Обводка:</label>
+                            <div class="color-options">
+                                <button class="stroke-btn active" data-stroke="#000000" style="background:#000" title="Чёрная"></button>
+                                <button class="stroke-btn" data-stroke="#FFFFFF" style="background:#FFF" title="Белая"></button>
+                                <button class="stroke-btn" data-stroke="#FF0000" style="background:#F00" title="Красная"></button>
+                                <button class="stroke-btn" data-stroke="none" style="background:linear-gradient(45deg,#333,#666)" title="Без"></button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="control-section">
+                    <button class="random-btn" id="randomBtn">
+                        <span>🎲</span>
+                        <span>СЛУЧАЙНЫЙ МЕМ</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="footer">
+            <p>Сделано с ❤️ и 🐕 · Фото собак с Викисклада, лицензия CC0 · <a href="ИСТОЧНИКИ-ФОТО.md">Авторы снимков</a></p>
+        </footer>
+    </div>
+
+    <canvas id="exportCanvas" style="display:none;"></canvas>
+
+    <script src="images.js"></script>
+    <script>
+    const JOKE_PACKS = {
+        holiday: [
+            ["Новогоднее настроение пришло. Посмотрело мой список дел.","Сказало, что зайдёт в январе.","Хаски"],
+            ["Съел один мандарин.","Теперь ищу, что бы ещё нарядить."],
+            ["Горят три дедлайна.","Зато гирлянда тоже горит."],
+            ["В детстве не сплю до полуночи: жду подарки.","Сейчас не сплю до полуночи: жду курьера."],
+            ["Моё лицо, когда","«Давайте после праздников» не сработало."],
+            ["Когда кто-то в декабре говорит:","«Там дел на пять минут»."],
+            ["Сказали не трогать оливье.","Про ложку ничего не сказали."],
+            ["Смотрю на мандарины.","На каком по счёту появится настроение?"],
+            ["Нет новогоднего настроения? Выключи верхний свет.","Посмотрим, кто тут на самом деле виноват."],
+            ["30 декабря: гуглю, как красиво упаковать подарок.","Из материалов: пакет из магазина и степлер."],
+            ["Повесил гирлянду.","Теперь у прокрастинации праздничная подсветка."],
+            ["Купил подарок заранее.","Теперь осталось вспомнить, куда я его спрятал."],
+            ["31 декабря. Режу оливье на четверых.","Почему у меня уже третий таз?"],
+            ["Я: в этом году ёлка будет минималистичной.","Я через час: а где вторая гирлянда?"],
+            ["1 января. Завтрак.","Вчера это называлось «не трогай, это на праздник»."]
+        ],
+        work: [
+            ["Начальник: «Это срочно!»","Я через пять часов: ещё не начал."],
+            ["Понедельник, 9:00","Я ещё в режиме «Не беспокоить»."],
+            ["Созвон, который можно было заменить письмом.","Письмо, которое можно было не писать."],
+            ["Я закрыл все вкладки перед отпуском.","Не задачи. Вкладки."],
+            ["Открыл календарь, чтобы найти свободный час.","Нашёл свободный четверг. В феврале."],
+            ["Коллега: «Созвонимся на минутку?»","Минута идёт уже сорок пять минут."],
+            ["Наконец разобрался с задачей.","Теперь надо вспомнить, зачем она была нужна."]
+        ],
+        dogs: [
+            ["Когда хозяин сказал «гулять»","А ты уже стоишь у двери."],
+            ["Когда хозяин ушёл…","А через пять секунд вернулся."],
+            ["Мне сказали: «Кто хороший мальчик?»","Ну наконец-то мы говорим обо мне."],
+            ["Пёс не реагирует на своё имя.","Но слышит, как в другой комнате открыли сыр."],
+            ["Купили лежанку, чтобы освободить диван.","На лежанке теперь я."],
+            ["Я: «На улице дождь, гулять не пойдём».","Пёс: «Так мы за этим и выходим»."],
+            ["Пёс принёс игрушку в шесть утра.","У кого-то же должны быть планы на день."]
+        ],
+        reactions: [
+            ["Я прочитал сообщение сразу.","Ответил мысленно. Уже три дня назад."],
+            ["Сказали: «Будь собой».","Потом выключили мне микрофон."],
+            ["Когда доставка пишет «курьер рядом».","А ты уже стоишь у двери в тапках."],
+            ["Я: спокойно, всё под контролем.","Тоже я: а что именно мы контролируем?"],
+            ["Год назад: «Надо больше выходить из дома».","Сегодня: вышел из группового чата."],
+            ["Кто-то говорит: «Я только попробую».","Я смотрю, как он доедает мою порцию."],
+            ["Осталась одна чипсина на дне.","Вот теперь мой нос пригодился."],
+            ["Я пришёл просто посмотреть витрину.","Пакет с десертом сам меня нашёл."],
+            ["Мой совет, когда ничего не получается.","Поставь чайник. Зато получится чай."],
+            ["Когда сказали «разберёшься по ходу».","Вот он, ход. А я всё ещё не разобрался."]
+        ]
+    };
+
+    class MemeGenerator {
+        constructor() {
+            this.canvas = document.getElementById('memeCanvas');
+            this.ctx = this.canvas.getContext('2d');
+            this.currentImage = null;
+            this.currentImageName = '';
+            this.activePack = 'holiday';
+            this.jokeIndex = 0;
+            this.imageSet = 'original';
+            this.imageGrids = [...document.querySelectorAll('[data-image-grid]')];
+            this.lastDogBySet = {};
+            this.downloadBtn = document.getElementById('downloadBtn');
+            this.topText = '';
+            this.bottomText = '';
+            this.fontFamily = 'Impact';
+            this.fontSize = 42;
+            this.textColor = '#FFFFFF';
+            this.strokeColor = '#000000';
+            this.imageLoaded = false;
+            this.imageCache = {};
+            this.custom = false;
+            this.init();
+        }
+        
+        init() {
+            const foto = window.DOG_IMAGES || {};
+            document.querySelectorAll('.image-option').forEach(option => {
+                const src = foto[option.dataset.name];
+                if (src) option.querySelector('img').src = src;
+            });
+            this.bindEvents();
+            const [top, bottom, dog] = JOKE_PACKS[this.activePack][this.jokeIndex];
+            this.setCaption(top, bottom);
+            this.selectDog(this.imageOptions.find(option => option.dataset.name === dog));
+        }
+
+        setCaption(top, bottom) {
+            document.getElementById('topText').value = top;
+            document.getElementById('bottomText').value = bottom;
+            this.topText = top.toUpperCase();
+            this.bottomText = bottom.toUpperCase();
+            this.render();
+        }
+
+        get imageOptions() {
+            const grid = this.imageGrids.find(item => item.dataset.imageGrid === this.imageSet);
+            return [...grid.querySelectorAll('.image-option')];
+        }
+
+        selectDog(option) {
+            if (option.dataset.name === this.currentImageName) return;
+            this.custom = false;
+            this.imageGrids.forEach(grid => grid.querySelectorAll('.image-option').forEach(item => {
+                item.classList.toggle('selected', item === option);
+                item.setAttribute('aria-pressed', String(item === option));
+            }));
+            this.lastDogBySet[this.imageSet] = option;
+            this.currentImageName = option.dataset.name;
+            document.getElementById('memeName').textContent = this.currentImageName;
+            this.loadImage(option.querySelector('img').src);
+        }
+
+        loadCustomImage(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                this.showToast('Это не картинка. Выбери JPG, PNG или похожий файл');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    this.custom = true;
+                    this.imageOptions.forEach(item => {
+                        item.classList.remove('selected');
+                        item.setAttribute('aria-pressed', 'false');
+                    });
+                    this.currentImageName = 'Своя картинка';
+                    document.getElementById('memeName').textContent = this.currentImageName;
+                    this.requestedImage = reader.result;
+                    this.currentImage = img;
+                    this.imageLoaded = true;
+                    this.downloadBtn.disabled = false;
+                    this.render();
+                };
+                img.onerror = () => this.showToast('Не получилось открыть эту картинку');
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        nextDog() {
+            const current = this.imageOptions.findIndex(option => option.dataset.name === this.currentImageName);
+            this.selectDog(this.imageOptions[(current + 1) % this.imageOptions.length]);
+        }
+
+        nextJoke() {
+            const jokes = JOKE_PACKS[this.activePack];
+            this.jokeIndex = (this.jokeIndex + 1) % jokes.length;
+            this.setCaption(...jokes[this.jokeIndex]);
+        }
+
+        bindEvents() {
+            document.querySelectorAll('.image-option').forEach(option => {
+                option.addEventListener('click', () => this.selectDog(option));
+            });
+            document.querySelectorAll('[data-pack]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.dataset.pack === this.activePack) return;
+                    this.activePack = btn.dataset.pack;
+                    this.jokeIndex = -1;
+                    document.querySelectorAll('[data-pack]').forEach(pack => {
+                        pack.setAttribute('aria-pressed', String(pack === btn));
+                    });
+                    this.nextJoke();
+                });
+            });
+            document.getElementById('uploadInput').addEventListener('change', (e) => {
+                this.loadCustomImage(e.target.files[0]);
+                e.target.value = '';
+            });
+            document.getElementById('nextJokeBtn').addEventListener('click', () => this.nextJoke());
+            document.getElementById('nextDogBtn').addEventListener('click', () => this.nextDog());
+
+            document.getElementById('topText').addEventListener('input', (e) => {
+                this.topText = e.target.value.toUpperCase();
+                this.render();
+            });
+            
+            document.getElementById('bottomText').addEventListener('input', (e) => {
+                this.bottomText = e.target.value.toUpperCase();
+                this.render();
+            });
+            
+            document.getElementById('fontSelect').addEventListener('change', (e) => {
+                this.fontFamily = e.target.value;
+                this.render();
+            });
+            
+            const fontRange = document.getElementById('fontSize');
+            fontRange.addEventListener('input', (e) => {
+                this.fontSize = parseInt(e.target.value);
+                document.getElementById('fontSizeValue').textContent = this.fontSize + 'px';
+                this.render();
+            });
+            
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    this.textColor = btn.dataset.color;
+                    this.render();
+                });
+            });
+            
+            document.querySelectorAll('.stroke-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.stroke-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    this.strokeColor = btn.dataset.stroke;
+                    this.render();
+                });
+            });
+            
+            document.querySelectorAll('.template-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.setCaption(btn.dataset.top, btn.dataset.bottom);
+                });
+            });
+            
+            document.getElementById('downloadBtn').addEventListener('click', () => this.downloadMeme());
+            document.getElementById('randomBtn').addEventListener('click', () => this.generateRandom());
+        }
+        
+        loadImage(url) {
+            this.requestedImage = url;
+            if (this.imageCache[url]) {
+                this.currentImage = this.imageCache[url];
+                this.imageLoaded = true;
+                this.downloadBtn.disabled = false;
+                this.render();
+                return;
+            }
+            this.imageLoaded = false;
+            this.downloadBtn.disabled = true;
+            this.render();
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                this.imageCache[url] = img;
+                if (this.requestedImage !== url) return;
+                this.currentImage = img;
+                this.imageLoaded = true;
+                this.downloadBtn.disabled = false;
+                this.render();
+            };
+            img.onerror = () => {
+                if (this.requestedImage !== url) return;
+                const c = document.createElement('canvas');
+                c.width = 800; c.height = 800;
+                const cx = c.getContext('2d');
+                const g = cx.createLinearGradient(0,0,800,800);
+                g.addColorStop(0,'#ff6b35'); g.addColorStop(1,'#ffd700');
+                cx.fillStyle = g; cx.fillRect(0,0,800,800);
+                cx.font = '150px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+                cx.fillText('🐕', 400, 400);
+                const i2 = new Image();
+                i2.onload = () => {
+                    if (this.requestedImage !== url) return;
+                    this.currentImage = i2;
+                    this.imageLoaded = true;
+                    this.downloadBtn.disabled = false;
+                    this.render();
+                };
+                i2.src = c.toDataURL();
+            };
+            img.src = url;
+        }
+        
+        render() {
+            const ctx = this.ctx;
+            const w = this.canvas.width;
+            const h = this.canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            
+            if (this.imageLoaded && this.currentImage) {
+                this.drawMemeImage(ctx, w, h);
+            } else {
+                ctx.fillStyle = '#333'; ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#888'; ctx.font = '20px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('Загрузка...', w/2, h/2);
+            }
+            this.drawText(ctx, w, h);
+            this.canvas.setAttribute('aria-label', [this.currentImageName, this.topText, this.bottomText].filter(Boolean).join('. '));
+        }
+        
+        drawMemeImage(ctx, w, h) {
+            const img = this.currentImage;
+            const fit = this.custom ? Math.min : Math.max;
+            const scale = fit(w / img.width, h / img.height);
+            const width = img.width * scale;
+            const height = img.height * scale;
+            if (this.custom) {
+                ctx.fillStyle = '#16162a';
+                ctx.fillRect(0, 0, w, h);
+            }
+            ctx.drawImage(img, (w - width) / 2, (h - height) / 2, width, height);
+        }
+
+        drawText(ctx, w, h) {
+            const size = this.fontSize;
+            const padding = 30;
+            ctx.font = `bold ${size}px "${this.fontFamily}", Impact, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = this.textColor;
+            if (this.strokeColor !== 'none') {
+                ctx.strokeStyle = this.strokeColor;
+                ctx.lineWidth = Math.max(3, size / 10);
+                ctx.lineJoin = 'round';
+            }
+            if (this.topText) {
+                const lines = this.wrapText(ctx, this.topText, w - padding * 2);
+                lines.forEach((line, i) => {
+                    const y = padding + size + i * size * 1.2;
+                    if (this.strokeColor !== 'none') ctx.strokeText(line, w/2, y);
+                    ctx.fillText(line, w/2, y);
+                });
+            }
+            if (this.bottomText) {
+                const lines = this.wrapText(ctx, this.bottomText, w - padding * 2);
+                const totalH = lines.length * size * 1.2;
+                const startY = h - padding - totalH + size;
+                lines.forEach((line, i) => {
+                    const y = startY + i * size * 1.2;
+                    if (this.strokeColor !== 'none') ctx.strokeText(line, w/2, y);
+                    ctx.fillText(line, w/2, y);
+                });
+            }
+        }
+        
+        wrapText(ctx, text, maxW) {
+            const words = text.split(' ');
+            const lines = [];
+            let cur = '';
+            for (const word of words) {
+                const test = cur ? cur + ' ' + word : word;
+                if (ctx.measureText(test).width > maxW && cur) {
+                    lines.push(cur);
+                    cur = word;
+                } else { cur = test; }
+            }
+            if (cur) lines.push(cur);
+            return lines;
+        }
+        
+        downloadMeme() {
+            const ec = document.getElementById('exportCanvas');
+            const ectx = ec.getContext('2d');
+            ec.width = 800; ec.height = 800;
+            if (this.imageLoaded && this.currentImage) {
+                this.drawMemeImage(ectx, 800, 800);
+            }
+            this.drawText(ectx, 800, 800);
+            
+            try {
+                const link = document.createElement('a');
+                link.download = `mem-${this.currentImageName.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.png`;
+                link.href = ec.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                this.showToast('✅ Мем сохранён! Проверь папку Загрузки');
+            } catch (e) {
+                const dataUrl = ec.toDataURL('image/png');
+                const win = window.open('', '_blank');
+                if (win) {
+                    win.document.write('<html><head><title>Мем</title></head><body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;"><h2 style="color:white;font-family:sans-serif;margin-bottom:20px;">Правый клик на картинку → Сохранить как...</h2><img src="' + dataUrl + '" style="max-width:90vw;max-height:80vh;border-radius:10px;"></body></html>');
+                }
+                this.showToast('📎 Мем открыт в новой вкладке');
+            }
+        }
+        
+        generateRandom() {
+            const texts = [
+                { top: 'КОГДА ПОНЯЛ ЧТО ЗАВТРА ПОНЕДЕЛЬНИК', bottom: 'МОЁ ЛИЦО СЕЙЧАС:' },
+                { top: 'Я: ЛОЖУСЬ СПАТЬ В 10', bottom: 'Я В 3 ЧАСА НОЧИ: *СМОТРЮ МЕМЫ*' },
+                { top: 'КОГДА ХОЗЯИН СКАЗАЛ "ГУЛЯТЬ"', bottom: 'Я УЖЕ У ДВЕРИ 🚪' },
+                { top: 'МОЙ МОЗГ: МЫ ГОЛОДАЕМ', bottom: 'МОЙ ЖИВОТ: *ЕМ 5-Й БУРГЕР*' },
+                { top: 'НАЧАЛЬНИК: ЭТО СРОЧНО!', bottom: 'Я ЧЕРЕЗ 5 ЧАСОВ: ЕЩЁ НЕ НАЧАЛ 💀' },
+                { top: 'ДИЕТА НАЧАЛАСЬ В ПОНЕДЕЛЬНИК', bottom: 'СЕГОДНЯ СРЕДА, Я УЖЕ СДАЛСЯ 🍕' },
+                { top: 'КОГДА НАШЁЛ ДЕНЬГИ В СТАРОЙ КУРТКЕ', bottom: 'Я: *БОГАЧ* 💰' },
+                { top: 'БУДИЛЬНИК: 7:00', bottom: 'Я: *ЕЩЁ 5 МИНУТОЧЕК* 😴' },
+            ];
+            const images = this.imageOptions;
+            const rImg = images[Math.floor(Math.random() * images.length)];
+            const rTxt = texts[Math.floor(Math.random() * texts.length)];
+            const fonts = ['Impact', 'Bangers', 'Permanent Marker', 'Comic Neue'];
+            const colors = ['#FFFFFF', '#FFFF00', '#FF0000', '#00FF00', '#00BFFF', '#FF69B4'];
+            
+            this.selectDog(rImg);
+            this.setCaption(rTxt.top, rTxt.bottom);
+
+            const rFont = fonts[Math.floor(Math.random() * fonts.length)];
+            document.getElementById('fontSelect').value = rFont;
+            this.fontFamily = rFont;
+            
+            const rSize = Math.floor(Math.random() * 20) + 32;
+            document.getElementById('fontSize').value = rSize;
+            document.getElementById('fontSizeValue').textContent = rSize + 'px';
+            this.fontSize = rSize;
+            
+            const rColor = colors[Math.floor(Math.random() * colors.length)];
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.color-btn[data-color="' + rColor + '"]').classList.add('active');
+            this.textColor = rColor;
+            
+            this.render();
+            this.showToast('🎲 Случайный мем создан!');
+        }
+        
+        showToast(msg) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.setAttribute('role', 'status');
+            t.textContent = msg;
+            document.body.appendChild(t);
+            requestAnimationFrame(() => t.classList.add('show'));
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => new MemeGenerator());
+    </script>
+</body>
+</html>
